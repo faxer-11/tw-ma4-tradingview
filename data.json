@@ -16,15 +16,11 @@
     "bear4Pct": 17.1
   },
   "series": [
-    {
-      "date": "12/24",
-      "bullPct": 8.5,
-      "mixedPct": 74.4,
-      "bearPct": 17.1,
-      "bull3Pct": 32.3,
-      "bull4Pct": 8.5,
-      "bear3Pct": 18.8,
-      "bear4Pct": 17.1
-    }
+    { "date": "12/17", "bullPct": 11.2, "mixedPct": 68.5, "bearPct": 20.3, "bull3Pct": 29.4, "bull4Pct": 3.6, "bear3Pct": 24.1, "bear4Pct": 21.8 },
+    { "date": "12/18", "bullPct": 9.8,  "mixedPct": 71.2, "bearPct": 19.0, "bull3Pct": 27.6, "bull4Pct": 5.2, "bear3Pct": 22.4, "bear4Pct": 19.5 },
+    { "date": "12/21", "bullPct": 9.1,  "mixedPct": 72.8, "bearPct": 18.1, "bull3Pct": 30.1, "bull4Pct": 6.4, "bear3Pct": 20.7, "bear4Pct": 18.6 },
+    { "date": "12/22", "bullPct": 8.9,  "mixedPct": 73.5, "bearPct": 17.6, "bull3Pct": 31.0, "bull4Pct": 7.2, "bear3Pct": 19.5, "bear4Pct": 17.9 },
+    { "date": "12/23", "bullPct": 8.7,  "mixedPct": 74.0, "bearPct": 17.3, "bull3Pct": 31.8, "bull4Pct": 8.0, "bear3Pct": 19.1, "bear4Pct": 17.4 },
+    { "date": "12/24", "bullPct": 8.5,  "mixedPct": 74.4, "bearPct": 17.1, "bull3Pct": 32.3, "bull4Pct": 8.5, "bear3Pct": 18.8, "bear4Pct": 17.1 }
   ]
 }
