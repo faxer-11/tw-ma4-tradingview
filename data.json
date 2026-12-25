@@ -1,0 +1,30 @@
+{
+  "title": "四線季線結構驗證（TradingView）：短線修復是否延伸至 MA60？",
+  "updatedAt": "2026-12-24 23:58",
+  "universeCount": 831,
+  "latestSnapshot": {
+    "date": "12/24",
+    "bullCount": 71,
+    "bullPct": 8.5,
+    "mixedCount": 618,
+    "mixedPct": 74.4,
+    "bearCount": 142,
+    "bearPct": 17.1,
+    "bull3Pct": 32.3,
+    "bull4Pct": 8.5,
+    "bear3Pct": 18.8,
+    "bear4Pct": 17.1
+  },
+  "series": [
+    {
+      "date": "12/24",
+      "bullPct": 8.5,
+      "mixedPct": 74.4,
+      "bearPct": 17.1,
+      "bull3Pct": 32.3,
+      "bull4Pct": 8.5,
+      "bear3Pct": 18.8,
+      "bear4Pct": 17.1
+    }
+  ]
+}

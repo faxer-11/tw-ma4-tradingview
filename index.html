@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>四線季線結構驗證儀表板（MA5/10/20/60）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <header class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <h1 id="page-title" class="text-xl sm:text-2xl font-bold text-slate-900">四線季線結構驗證</h1>
+        <p id="page-sub" class="text-xs sm:text-sm text-slate-500 mt-1">載入中...</p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs font-semibold">
+        <span id="badge-bull" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-700">多頭 -</span>
+        <span id="badge-mixed" class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-700">交錯 -</span>
+        <span id="badge-bear" class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700">空頭 -</span>
+      </div>
+    </header>
+
+    <!-- ① 嚴格四線結構佔比 100% 堆疊 -->
+    <section class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-800 mb-3">
+        ① 嚴格四線結構佔比 100% 堆疊（MA5 > MA10 > MA20 > MA60 vs 交錯 vs 空頭）
+      </h2>
+      <div class="h-72"><canvas id="stackChart"></canvas></div>
+    </section>
+
+    <!-- ② 多頭延伸驗證 -->
+    <section class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+      <h2 id="bull-title" class="text-base font-bold text-slate-800 mb-3">
+        ② 多頭延伸驗證：四線實線 vs 三線虛線
+      </h2>
+      <div class="h-72"><canvas id="bullChart"></canvas></div>
+    </section>
+
+    <!-- ③ 空頭結構驗證 -->
+    <section class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+      <h2 id="bear-title" class="text-base font-bold text-slate-800 mb-3">
+        ③ 空頭結構驗證：四線實線 vs 三線虛線
+      </h2>
+      <div class="h-72"><canvas id="bearChart"></canvas></div>
+    </section>
+  </div>
+
+  <script>
+    async function init() {
+      const res = await fetch("./data.json?t=" + Date.now());
+      const d = await res.json();
+      const s = d.series || [];
+      const snap = d.latestSnapshot || {};
+      const labels = s.map((x) => x.date);
+
+      document.getElementById("page-title").textContent = d.title;
+      document.getElementById("page-sub").textContent =
+        `母體：${d.universeCount} 家｜更新時間：${d.updatedAt}｜四線定義：5、10、20、60 日均線`;
+
+      document.getElementById("badge-bull").textContent =
+        `多頭 ${snap.bullPct}% (${snap.bullCount}家)`;
+      document.getElementById("badge-mixed").textContent =
+        `交錯 ${snap.mixedPct}% (${snap.mixedCount}家)`;
+      document.getElementById("badge-bear").textContent =
+        `空頭 ${snap.bearPct}% (${snap.bearCount}家)`;
+
+      document.getElementById("bull-title").textContent =
+        `② 多頭延伸驗證：四線 ${snap.bull4Pct}% vs 三線 ${snap.bull3Pct}%`;
+      document.getElementById("bear-title").textContent =
+        `③ 空頭結構驗證：四線 ${snap.bear4Pct}% vs 三線 ${snap.bear3Pct}%`;
+
+      new Chart(document.getElementById("stackChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "多頭 (MA5>10>20>60)", data: s.map((x) => x.bullPct), backgroundColor: "#e11d48", stack: "s" },
+            { label: "其他 / 交錯", data: s.map((x) => x.mixedPct), backgroundColor: "#cbd5e1", stack: "s" },
+            { label: "空頭 (MA5<10<20<60)", data: s.map((x) => x.bearPct), backgroundColor: "#10b981", stack: "s" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { stacked: true }, y: { stacked: true, max: 100, ticks: { callback: (v) => v + "%" } } }
+        }
+      });
+
+      new Chart(document.getElementById("bullChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "四線多頭 (%)", data: s.map((x) => x.bull4Pct), borderColor: "#dc2626", tension: 0.25 },
+            { label: "三線多頭 (%)", data: s.map((x) => x.bull3Pct), borderColor: "#f87171", borderDash: [6, 4], tension: 0.25 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: (v) => v + "%" } } } }
+      });
+
+      new Chart(document.getElementById("bearChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "四線空頭 (%)", data: s.map((x) => x.bear4Pct), borderColor: "#059669", tension: 0.25 },
+            { label: "三線空頭 (%)", data: s.map((x) => x.bear3Pct), borderColor: "#34d399", borderDash: [6, 4], tension: 0.25 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: (v) => v + "%" } } } }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

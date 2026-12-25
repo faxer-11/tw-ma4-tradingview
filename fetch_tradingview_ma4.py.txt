@@ -1,0 +1,144 @@
+import json
+import os
+from datetime import datetime, timedelta
+from tradingview_screener import Query, col
+
+DATA_FILE = "data.json"
+
+
+def load_json(path: str, default):
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return default
+
+
+def save_json(path: str, payload):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+
+def fetch_tw_stocks_ma():
+    """
+    透過 TradingView Screener 一次抓取台灣市場 (TWSE + TPEx)
+    且已具備 SMA5 / SMA10 / SMA20 / SMA60 的股票。
+    """
+    query = (
+        Query()
+        .set_markets("taiwan")
+        .select("name", "exchange", "close", "SMA5", "SMA10", "SMA20", "SMA60", "type")
+        .where(
+            col("type").isin(["stock", "dr"]),
+            col("exchange").isin(["TWSE", "TPEX"]),
+            col("SMA5").not_empty(),
+            col("SMA10").not_empty(),
+            col("SMA20").not_empty(),
+            col("SMA60").not_empty(),
+        )
+        .limit(3000)
+    )
+    total_count, df = query.get_scanner_data()
+    return total_count, df
+
+
+def main():
+    now_tw = datetime.utcnow() + timedelta(hours=8)
+    mmdd = now_tw.strftime("%m/%d")
+    stamp = now_tw.strftime("%Y-%m-%d %H:%M")
+
+    try:
+        total_count, df = fetch_tw_stocks_ma()
+    except Exception as e:
+        print(f"[ERROR] TradingView 資料抓取失敗: {e}")
+        return
+
+    if df is None or df.empty:
+        print(f"{stamp} 未取得有效資料，保留既有 data.json。")
+        return
+
+    universe = len(df)
+    bull4 = bear4 = mixed = 0
+    bull3 = bear3 = 0
+
+    for _, row in df.iterrows():
+        s5 = float(row["SMA5"])
+        s10 = float(row["SMA10"])
+        s20 = float(row["SMA20"])
+        s60 = float(row["SMA60"])
+
+        is_bull3 = s5 > s10 > s20
+        is_bear3 = s5 < s10 < s20
+        is_bull4 = s5 > s10 > s20 > s60
+        is_bear4 = s5 < s10 < s20 < s60
+
+        if is_bull3:
+            bull3 += 1
+        if is_bear3:
+            bear3 += 1
+
+        if is_bull4:
+            bull4 += 1
+        elif is_bear4:
+            bear4 += 1
+        else:
+            mixed += 1
+
+    bull_pct = round(bull4 / universe * 100, 1)
+    bear_pct = round(bear4 / universe * 100, 1)
+    mixed_pct = round(max(0.0, 100.0 - bull_pct - bear_pct), 1)
+    bull3_pct = round(bull3 / universe * 100, 1)
+    bear3_pct = round(bear3 / universe * 100, 1)
+
+    data = load_json(
+        DATA_FILE,
+        {
+            "title": "四線季線結構驗證（TradingView）：短線修復是否延伸至 MA60？",
+            "series": [],
+        },
+    )
+
+    new_point = {
+        "date": mmdd,
+        "bullPct": bull_pct,
+        "mixedPct": mixed_pct,
+        "bearPct": bear_pct,
+        "bull3Pct": bull3_pct,
+        "bull4Pct": bull_pct,
+        "bear3Pct": bear3_pct,
+        "bear4Pct": bear_pct,
+    }
+
+    series_list = data.get("series", [])
+    idx = next((i for i, r in enumerate(series_list) if r["date"] == mmdd), None)
+    if idx is not None:
+        series_list[idx] = new_point
+    else:
+        series_list.append(new_point)
+
+    data["title"] = "四線季線結構驗證（TradingView）：短線修復是否延伸至 MA60？"
+    data["updatedAt"] = stamp
+    data["universeCount"] = universe
+    data["series"] = series_list[-90:]  # 保留近 90 個交易日
+    data["latestSnapshot"] = {
+        "date": mmdd,
+        "bullCount": bull4,
+        "bullPct": bull_pct,
+        "mixedCount": mixed,
+        "mixedPct": mixed_pct,
+        "bearCount": bear4,
+        "bearPct": bear_pct,
+        "bull3Pct": bull3_pct,
+        "bull4Pct": bull_pct,
+        "bear3Pct": bear3_pct,
+        "bear4Pct": bear_pct,
+    }
+
+    save_json(DATA_FILE, data)
+    print(
+        f"[OK] {stamp} 已更新 {mmdd}｜TradingView 母體 {universe} 家 "
+        f"(多頭4線 {bull4} / 交錯 {mixed} / 空頭4線 {bear4})"
+    )
+
+
+if __name__ == "__main__":
+    main()
