@@ -1,0 +1,36 @@
+name: Update TradingView MA4 Structure
+
+on:
+  schedule:
+    # 週一至週五 UTC 07:00 = 台灣時間 15:00（台股收盤後）
+    - cron: "0 7 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-ma4:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch MA5/10/20/60 from TradingView
+        run: python fetch_tradingview_ma4.py
+
+      - name: Commit and push updated data.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || git commit -m "chore: auto update TradingView MA4 data"
+          git push
